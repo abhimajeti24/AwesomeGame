@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { Prisma, prisma } from '@linkup/db';
 import { requireAuth } from '../middleware/auth.js';
+import { analytics } from '../../analytics/posthog.js';
 
 export const couplesRouter = Router();
 
@@ -115,6 +116,7 @@ couplesRouter.post('/accept', requireAuth, async (req, res) => {
 
     switch (result.kind) {
       case 'ok':
+        analytics.pairingCompleted(result.coupleLinkId);
         res.json({ coupleLinkId: result.coupleLinkId, status: 'active' });
         return;
       case 'already_paired':

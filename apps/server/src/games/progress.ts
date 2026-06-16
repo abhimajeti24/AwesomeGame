@@ -1,6 +1,7 @@
 import { type Prisma, prisma } from '@linkup/db';
 import { levelForXp } from './util/leveling.js';
 import { nextStreak } from './util/streak.js';
+import { analytics } from '../analytics/posthog.js';
 
 export interface FinalizeInput {
   roomId: string;
@@ -33,10 +34,10 @@ function todayDateOnly(): Date {
  * as a follow-up (would key streakDate off the couple's tz, not UTC).
  */
 export async function finalizeGame(input: FinalizeInput): Promise<ProgressSummary> {
-  const { roomId, coupleLinkId, resultData, xpAwarded } = input;
+  const { roomId, coupleLinkId, gameType, resultData, xpAwarded } = input;
   const today = todayDateOnly();
 
-  return prisma.$transaction(async (tx) => {
+  const { summary, prevStreakDays } = await prisma.$transaction(async (tx) => {
     await tx.gameResult.create({
       data: { gameSession: { connect: { id: roomId } }, resultData, xpAwarded },
     });
@@ -82,12 +83,24 @@ export async function finalizeGame(input: FinalizeInput): Promise<ProgressSummar
     });
 
     return {
-      xpAwarded,
-      totalXp,
-      level,
-      leveledUp: level > prevLevel,
-      streakDays: streak.currentStreakDays,
-      streakIncreased: streak.changed,
+      prevStreakDays: progress.currentStreakDays,
+      summary: {
+        xpAwarded,
+        totalXp,
+        level,
+        leveledUp: level > prevLevel,
+        streakDays: streak.currentStreakDays,
+        streakIncreased: streak.changed,
+      },
     };
   });
+
+  // Analytics fire AFTER the transaction commits (never inside it).
+  analytics.sessionCompleted(coupleLinkId, gameType, roomId, xpAwarded);
+  if (summary.streakIncreased) {
+    if (summary.streakDays > prevStreakDays) analytics.streakIncremented(coupleLinkId, summary.streakDays);
+    else analytics.streakReset(coupleLinkId);
+  }
+
+  return summary;
 }

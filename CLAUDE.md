@@ -31,8 +31,8 @@ Read it fully before writing code. Authoritative sources:
 | 10 | Game: Couple Quiz | ✅ done |
 | 11 | Game: Drawing & Guessing | ✅ done |
 | 12 | Gamification (XP/levels/streaks → CoupleProgress) | ✅ done |
-| 13 | Analytics (PostHog events) | ⬜ next |
-| 14 | Admin panel | ⬜ todo |
+| 13 | Analytics (PostHog events) | ✅ done |
+| 14 | Admin panel | ⬜ next |
 
 **Not yet provisioned (deferred to end):** live Postgres, Redis, Clerk keys. All code
 typechecks and tests pass without them. See [Running locally](#running-locally).

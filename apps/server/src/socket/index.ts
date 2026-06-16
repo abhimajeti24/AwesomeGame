@@ -13,6 +13,7 @@ import { authenticate } from '../auth/clerk.js';
 import { pubClient, subClient, setPresence, clearPresence } from '../redis/index.js';
 import { getGameModule, type GameContext } from '../games/index.js';
 import { userRoom } from './rooms.js';
+import { analytics } from '../analytics/posthog.js';
 
 export { userRoom };
 
@@ -122,6 +123,7 @@ export function createSocketServer(httpServer: HttpServer): IO {
           socket.emit('action_rejected', { roomId, reason: 'game_not_available' });
           return;
         }
+        analytics.sessionStarted(loaded.ctx.coupleLinkId, loaded.gameType, roomId);
         await mod.onStart(io, loaded.ctx); // module owns its game_start emit
       }
     });

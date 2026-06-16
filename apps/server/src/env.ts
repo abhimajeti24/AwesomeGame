@@ -13,6 +13,8 @@ const schema = z.object({
   DATABASE_URL: z.string(),
   REDIS_URL: z.string().default('redis://localhost:6379'),
   CLERK_SECRET_KEY: z.string().optional(),
+  POSTHOG_KEY: z.string().optional(),
+  POSTHOG_HOST: z.string().default('https://us.i.posthog.com'),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
 });
 

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@linkup/db';
 import { requireAuth } from '../middleware/auth.js';
 import { userRoom, type IO } from '../../socket/index.js';
+import { analytics } from '../../analytics/posthog.js';
 
 export const sessionsRouter = Router();
 
@@ -51,6 +52,7 @@ sessionsRouter.post('/', requireAuth, async (req, res) => {
     });
   }
 
+  analytics.sessionCreated(coupleLinkId, gameType.name, session.id);
   res.json({ roomId: session.id, gameType: gameType.name });
 });
 
