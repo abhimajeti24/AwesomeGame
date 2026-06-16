@@ -15,6 +15,8 @@ const schema = z.object({
   CLERK_SECRET_KEY: z.string().optional(),
   POSTHOG_KEY: z.string().optional(),
   POSTHOG_HOST: z.string().default('https://us.i.posthog.com'),
+  // Comma-separated admin emails granted access to /api/admin/*.
+  ADMIN_EMAILS: z.string().default(''),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
 });
 

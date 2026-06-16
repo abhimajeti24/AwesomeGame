@@ -6,6 +6,7 @@ import { couplesRouter } from './routes/couples.js';
 import { sessionsRouter } from './routes/sessions.js';
 import { gameTypesRouter } from './routes/gameTypes.js';
 import { progressRouter } from './routes/progress.js';
+import { adminRouter } from './routes/admin.js';
 
 export function createApp(): Express {
   const app = express();
@@ -21,8 +22,7 @@ export function createApp(): Express {
   app.use('/api/sessions', sessionsRouter);
   app.use('/api/game-types', gameTypesRouter);
   app.use('/api/progress', progressRouter);
-
-  // TODO(step 13): /api/missions, analytics
+  app.use('/api/admin', adminRouter);
 
   return app;
 }

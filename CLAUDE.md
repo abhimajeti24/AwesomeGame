@@ -32,10 +32,13 @@ Read it fully before writing code. Authoritative sources:
 | 11 | Game: Drawing & Guessing | ✅ done |
 | 12 | Gamification (XP/levels/streaks → CoupleProgress) | ✅ done |
 | 13 | Analytics (PostHog events) | ✅ done |
-| 14 | Admin panel | ⬜ next |
+| 14 | Admin panel (role-gated, `/admin`) | ✅ done |
 
-**Not yet provisioned (deferred to end):** live Postgres, Redis, Clerk keys. All code
-typechecks and tests pass without them. See [Running locally](#running-locally).
+**🎉 Phase 1 / MVP code-complete (steps 1–14).** Remaining before launch: provision live
+services + run the migration/seed (see below), then manual QA of the real-time flow.
+
+**Not yet provisioned (deferred to end):** live Postgres, Redis, Clerk keys, PostHog keys,
+`ADMIN_EMAILS`. All code typechecks and tests pass without them. See [Running locally](#running-locally).
 
 ---
 
