@@ -27,10 +27,11 @@ model CoupleLink {
   id         String    @id @default(uuid())
   userAId    String
   userBId    String? // null until invite accepted
-  inviteCode String    @unique
-  status     String    @default("pending") // pending | active | dissolved
-  pairedAt   DateTime?
-  createdAt  DateTime  @default(now())
+  inviteCode      String    @unique
+  inviteExpiresAt DateTime // invite valid 24h; checked on accept
+  status          String    @default("pending") // pending | active | dissolved
+  pairedAt        DateTime?
+  createdAt       DateTime  @default(now())
 
   userA User  @relation("UserA", fields: [userAId], references: [id])
   userB User? @relation("UserB", fields: [userBId], references: [id])
