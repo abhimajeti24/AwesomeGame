@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { apiFetch } from "@/lib/api";
 import type { AppSocket } from "@/lib/socket";
+import type { CoupleProgressSummary } from "@linkup/types";
+import { ProgressBanner } from "./ProgressBanner";
 
 type Role = "A" | "B";
 type Choice = "A" | "B";
@@ -46,7 +48,11 @@ export function WyrGame({
   const [role, setRole] = useState<Role | null>(null);
   const [view, setView] = useState<WyrView>(initialState as WyrView);
   const [myChoice, setMyChoice] = useState<Choice | null>(null);
-  const [over, setOver] = useState<{ syncPoints: number; xpAwarded: number } | null>(null);
+  const [over, setOver] = useState<{
+    syncPoints: number;
+    xpAwarded: number;
+    progress?: CoupleProgressSummary;
+  } | null>(null);
   const [countdown, setCountdown] = useState(15);
   const lastRound = useRef<number>(-1);
 
@@ -60,8 +66,15 @@ export function WyrGame({
 
   useEffect(() => {
     const onState = ({ state }: { state: unknown }) => setView(state as WyrView);
-    const onOver = ({ results, xpAwarded }: { results: unknown; xpAwarded: number }) =>
-      setOver({ syncPoints: (results as { syncPoints: number }).syncPoints, xpAwarded });
+    const onOver = ({
+      results,
+      xpAwarded,
+      progress,
+    }: {
+      results: unknown;
+      xpAwarded: number;
+      progress?: CoupleProgressSummary;
+    }) => setOver({ syncPoints: (results as { syncPoints: number }).syncPoints, xpAwarded, progress });
     socket.on("state_update", onState);
     socket.on("game_over", onOver);
     return () => {
@@ -96,7 +109,7 @@ export function WyrGame({
     return (
       <div className="flex flex-col items-center gap-3 text-center">
         <h1 className="text-2xl font-semibold">In sync {over.syncPoints} times! 💞</h1>
-        <p className="text-sm text-black/60">+{over.xpAwarded} couple XP</p>
+        <ProgressBanner xpAwarded={over.xpAwarded} progress={over.progress} />
       </div>
     );
   }

@@ -72,6 +72,15 @@ export interface DrawGuessPayload {
   text: string;
 }
 
+// Couple-level progression returned on game completion.
+export interface CoupleProgressSummary {
+  totalXp: number;
+  level: number;
+  leveledUp: boolean;
+  streakDays: number;
+  streakIncreased: boolean;
+}
+
 // ---- Client -> Server events ----
 export interface ClientToServerEvents {
   join_room: (data: { roomId: string }) => void;
@@ -87,7 +96,12 @@ export interface ServerToClientEvents {
   game_start: (data: { roomId: string; gameType: GameTypeName; initialState: unknown }) => void;
   state_update: (data: { roomId: string; state: unknown; lastActionBy?: string }) => void;
   action_rejected: (data: { roomId: string; reason: string }) => void;
-  game_over: (data: { roomId: string; results: unknown; xpAwarded: number }) => void;
+  game_over: (data: {
+    roomId: string;
+    results: unknown;
+    xpAwarded: number;
+    progress?: CoupleProgressSummary;
+  }) => void;
   // Drawing & Guessing: server relays drawer strokes to the guesser only.
   draw_stroke: (data: { roomId: string; stroke: StrokeEvent }) => void;
   partner_presence: (data: { state: PresenceState; lastSeenAt: string }) => void;

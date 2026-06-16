@@ -5,6 +5,7 @@ import { userRoom } from '../socket/rooms.js';
 import type { GameContext, GameModule } from './types.js';
 import { getGameState, setGameState, clearGameState } from '../redis/gameState.js';
 import { gradeGuess } from './util/similarity.js';
+import { finalizeGame } from './progress.js';
 
 const TOTAL_ROUNDS = 4; // 2 turns each
 const ROUND_LIMIT_MS = 60_000;
@@ -129,16 +130,12 @@ async function finish(io: IO, ctx: GameContext) {
   const combined = Object.values(scores).reduce((a, b) => a + b, 0);
   const xpAwarded = 50 + Math.round(combined / 5);
 
-  await prisma.gameResult.create({
-    data: {
-      gameSession: { connect: { id: ctx.roomId } },
-      resultData: { gameType: 'drawing', scores, combined },
-      xpAwarded,
-    },
-  });
-  await prisma.gameSession.update({
-    where: { id: ctx.roomId },
-    data: { status: 'completed', endedAt: new Date() },
+  const progress = await finalizeGame({
+    roomId: ctx.roomId,
+    coupleLinkId: ctx.coupleLinkId,
+    gameType: 'drawing',
+    resultData: { gameType: 'drawing', scores, combined },
+    xpAwarded,
   });
   await clearGameState(ctx.roomId);
 
@@ -146,6 +143,7 @@ async function finish(io: IO, ctx: GameContext) {
     roomId: ctx.roomId,
     results: { gameType: 'drawing', scores },
     xpAwarded,
+    progress,
   });
 }
 

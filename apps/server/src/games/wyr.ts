@@ -3,6 +3,7 @@ import type { PlayerAction, WyrAnswerPayload } from '@linkup/types';
 import type { IO } from '../socket/index.js';
 import type { GameContext, GameModule } from './types.js';
 import { getGameState, setGameState, clearGameState } from '../redis/gameState.js';
+import { finalizeGame } from './progress.js';
 
 const TOTAL_ROUNDS = 5;
 const ANSWER_WINDOW_MS = 15_000;
@@ -119,18 +120,14 @@ async function finish(io: IO, ctx: GameContext): Promise<void> {
   clearTimer(ctx.roomId);
   const state = await getGameState<WyrState>(ctx.roomId);
   const syncPoints = state?.syncPoints ?? 0;
-  const xpAwarded = 50 + syncPoints * 10; // step 12 centralizes XP + CoupleProgress update
+  const xpAwarded = 50 + syncPoints * 10;
 
-  await prisma.gameResult.create({
-    data: {
-      gameSession: { connect: { id: ctx.roomId } },
-      resultData: { gameType: 'wyr', syncPoints, rounds: state?.deck.length ?? 0 },
-      xpAwarded,
-    },
-  });
-  await prisma.gameSession.update({
-    where: { id: ctx.roomId },
-    data: { status: 'completed', endedAt: new Date() },
+  const progress = await finalizeGame({
+    roomId: ctx.roomId,
+    coupleLinkId: ctx.coupleLinkId,
+    gameType: 'wyr',
+    resultData: { gameType: 'wyr', syncPoints, rounds: state?.deck.length ?? 0 },
+    xpAwarded,
   });
   await clearGameState(ctx.roomId);
 
@@ -138,6 +135,7 @@ async function finish(io: IO, ctx: GameContext): Promise<void> {
     roomId: ctx.roomId,
     results: { gameType: 'wyr', syncPoints },
     xpAwarded,
+    progress,
   });
 }
 

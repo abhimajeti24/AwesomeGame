@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import type { AppSocket } from "@/lib/socket";
+import type { CoupleProgressSummary } from "@linkup/types";
+import { ProgressBanner } from "./ProgressBanner";
 
 type Role = "answerer" | "guesser";
 type Phase = "starting" | "answering" | "guessing" | "waiting" | "revealed";
@@ -36,9 +38,11 @@ export function GmaGame({
   const [view, setView] = useState<GmaView>(initialState as GmaView);
   const [text, setText] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const [over, setOver] = useState<{ scores: Record<string, number>; xpAwarded: number } | null>(
-    null,
-  );
+  const [over, setOver] = useState<{
+    scores: Record<string, number>;
+    xpAwarded: number;
+    progress?: CoupleProgressSummary;
+  } | null>(null);
 
   useEffect(() => {
     const onState = ({ state }: { state: unknown }) => {
@@ -46,8 +50,15 @@ export function GmaGame({
       setText("");
       setSubmitted(false);
     };
-    const onOver = ({ results, xpAwarded }: { results: unknown; xpAwarded: number }) =>
-      setOver({ scores: (results as { scores: Record<string, number> }).scores, xpAwarded });
+    const onOver = ({
+      results,
+      xpAwarded,
+      progress,
+    }: {
+      results: unknown;
+      xpAwarded: number;
+      progress?: CoupleProgressSummary;
+    }) => setOver({ scores: (results as { scores: Record<string, number> }).scores, xpAwarded, progress });
     socket.on("state_update", onState);
     socket.on("game_over", onOver);
     return () => {
@@ -71,7 +82,7 @@ export function GmaGame({
     return (
       <div className="flex flex-col items-center gap-2 text-center">
         <h1 className="text-2xl font-semibold">{total} points guessed right! 🎯</h1>
-        <p className="text-sm text-black/60">+{over.xpAwarded} couple XP</p>
+        <ProgressBanner xpAwarded={over.xpAwarded} progress={over.progress} />
       </div>
     );
   }

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { apiFetch } from "@/lib/api";
 import type { AppSocket } from "@/lib/socket";
+import type { CoupleProgressSummary } from "@linkup/types";
+import { ProgressBanner } from "./ProgressBanner";
 
 interface AnswerRecord {
   selectedOption: number;
@@ -35,7 +37,12 @@ export function QuizGame({
   const [me, setMe] = useState<{ id: string; partnerName: string } | null>(null);
   const [view, setView] = useState<QuizView>(initialState as QuizView);
   const [picked, setPicked] = useState<number | null>(null);
-  const [over, setOver] = useState<{ scores: Record<string, number>; winner: string | null; xpAwarded: number } | null>(null);
+  const [over, setOver] = useState<{
+    scores: Record<string, number>;
+    winner: string | null;
+    xpAwarded: number;
+    progress?: CoupleProgressSummary;
+  } | null>(null);
   const [countdown, setCountdown] = useState(15);
   const lastRound = useRef(-1);
 
@@ -52,9 +59,17 @@ export function QuizGame({
 
   useEffect(() => {
     const onState = ({ state }: { state: unknown }) => setView(state as QuizView);
-    const onOver = ({ results, xpAwarded }: { results: unknown; xpAwarded: number }) => {
+    const onOver = ({
+      results,
+      xpAwarded,
+      progress,
+    }: {
+      results: unknown;
+      xpAwarded: number;
+      progress?: CoupleProgressSummary;
+    }) => {
       const r = results as { scores: Record<string, number>; winner: string | null };
-      setOver({ scores: r.scores, winner: r.winner, xpAwarded });
+      setOver({ scores: r.scores, winner: r.winner, xpAwarded, progress });
     };
     socket.on("state_update", onState);
     socket.on("game_over", onOver);
@@ -106,7 +121,7 @@ export function QuizGame({
           {over.winner === null ? "It's a tie!" : youWon ? "You won! 🏆" : `${me?.partnerName} won! 🏆`}
         </h1>
         {scoreLine(over.scores)}
-        <p className="text-sm text-black/60">+{over.xpAwarded} couple XP</p>
+        <ProgressBanner xpAwarded={over.xpAwarded} progress={over.progress} />
       </div>
     );
   }

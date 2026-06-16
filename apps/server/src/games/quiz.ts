@@ -4,6 +4,7 @@ import type { IO } from '../socket/index.js';
 import type { GameContext, GameModule } from './types.js';
 import { getGameState, setGameState, clearGameState } from '../redis/gameState.js';
 import { quizPoints, speedBonus } from './util/scoring.js';
+import { finalizeGame } from './progress.js';
 
 const TOTAL_ROUNDS = 10;
 const ANSWER_LIMIT_MS = 15_000;
@@ -120,16 +121,12 @@ async function finish(io: IO, ctx: GameContext): Promise<void> {
     Object.entries(scores).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
   const xpAwarded = 50 + Math.round(combined / 5);
 
-  await prisma.gameResult.create({
-    data: {
-      gameSession: { connect: { id: ctx.roomId } },
-      resultData: { gameType: 'couple_quiz', scores, combined, winner },
-      xpAwarded,
-    },
-  });
-  await prisma.gameSession.update({
-    where: { id: ctx.roomId },
-    data: { status: 'completed', endedAt: new Date() },
+  const progress = await finalizeGame({
+    roomId: ctx.roomId,
+    coupleLinkId: ctx.coupleLinkId,
+    gameType: 'couple_quiz',
+    resultData: { gameType: 'couple_quiz', scores, combined, winner },
+    xpAwarded,
   });
   await clearGameState(ctx.roomId);
 
@@ -137,6 +134,7 @@ async function finish(io: IO, ctx: GameContext): Promise<void> {
     roomId: ctx.roomId,
     results: { gameType: 'couple_quiz', scores, winner },
     xpAwarded,
+    progress,
   });
 }
 

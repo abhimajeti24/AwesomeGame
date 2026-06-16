@@ -5,6 +5,7 @@ import { userRoom } from '../socket/rooms.js';
 import type { GameContext, GameModule } from './types.js';
 import { getGameState, setGameState, clearGameState } from '../redis/gameState.js';
 import { gradeGuess, pointsFor, type GuessResult } from './util/similarity.js';
+import { finalizeGame } from './progress.js';
 
 const TOTAL_ROUNDS = 6; // 3 turns each
 const REVEAL_PAUSE_MS = 4_000;
@@ -71,16 +72,12 @@ async function finish(io: IO, ctx: GameContext): Promise<void> {
   const total = Object.values(scores).reduce((a, b) => a + b, 0);
   const xpAwarded = 50 + total * 5;
 
-  await prisma.gameResult.create({
-    data: {
-      gameSession: { connect: { id: ctx.roomId } },
-      resultData: { gameType: 'guess_my_answer', scores },
-      xpAwarded,
-    },
-  });
-  await prisma.gameSession.update({
-    where: { id: ctx.roomId },
-    data: { status: 'completed', endedAt: new Date() },
+  const progress = await finalizeGame({
+    roomId: ctx.roomId,
+    coupleLinkId: ctx.coupleLinkId,
+    gameType: 'guess_my_answer',
+    resultData: { gameType: 'guess_my_answer', scores },
+    xpAwarded,
   });
   await clearGameState(ctx.roomId);
 
@@ -88,6 +85,7 @@ async function finish(io: IO, ctx: GameContext): Promise<void> {
     roomId: ctx.roomId,
     results: { gameType: 'guess_my_answer', scores },
     xpAwarded,
+    progress,
   });
 }
 

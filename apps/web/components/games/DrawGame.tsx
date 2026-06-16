@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { AppSocket } from "@/lib/socket";
-import type { StrokeEvent } from "@linkup/types";
+import type { CoupleProgressSummary, StrokeEvent } from "@linkup/types";
+import { ProgressBanner } from "./ProgressBanner";
 
 type Role = "drawer" | "guesser";
 type Phase = "drawing" | "solved" | "timeout";
@@ -33,7 +34,11 @@ export function DrawGame({
   const [view, setView] = useState<DrawView>(initialState as DrawView);
   const [guess, setGuess] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [over, setOver] = useState<{ scores: Record<string, number>; xpAwarded: number } | null>(null);
+  const [over, setOver] = useState<{
+    scores: Record<string, number>;
+    xpAwarded: number;
+    progress?: CoupleProgressSummary;
+  } | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
@@ -61,8 +66,15 @@ export function DrawGame({
       if (s.lastGuess && !s.lastGuess.correct) setFeedback(`"${s.lastGuess.text}" — nope!`);
     };
     const onStroke = ({ stroke }: { stroke: StrokeEvent }) => renderStroke(stroke);
-    const onOver = ({ results, xpAwarded }: { results: unknown; xpAwarded: number }) =>
-      setOver({ scores: (results as { scores: Record<string, number> }).scores, xpAwarded });
+    const onOver = ({
+      results,
+      xpAwarded,
+      progress,
+    }: {
+      results: unknown;
+      xpAwarded: number;
+      progress?: CoupleProgressSummary;
+    }) => setOver({ scores: (results as { scores: Record<string, number> }).scores, xpAwarded, progress });
 
     socket.on("state_update", onState);
     socket.on("draw_stroke", onStroke);
@@ -149,7 +161,7 @@ export function DrawGame({
     return (
       <div className="flex flex-col items-center gap-2 text-center">
         <h1 className="text-2xl font-semibold">{combined} points together! 🎨</h1>
-        <p className="text-sm text-black/60">+{over.xpAwarded} couple XP</p>
+        <ProgressBanner xpAwarded={over.xpAwarded} progress={over.progress} />
       </div>
     );
   }

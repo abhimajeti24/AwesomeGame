@@ -30,8 +30,8 @@ Read it fully before writing code. Authoritative sources:
 | 9 | Game: Guess My Answer | ✅ done |
 | 10 | Game: Couple Quiz | ✅ done |
 | 11 | Game: Drawing & Guessing | ✅ done |
-| 12 | Gamification (XP/levels/streaks → CoupleProgress) | ⬜ next |
-| 13 | Analytics (PostHog events) | ⬜ todo |
+| 12 | Gamification (XP/levels/streaks → CoupleProgress) | ✅ done |
+| 13 | Analytics (PostHog events) | ⬜ next |
 | 14 | Admin panel | ⬜ todo |
 
 **Not yet provisioned (deferred to end):** live Postgres, Redis, Clerk keys. All code
@@ -151,8 +151,10 @@ The server is the single source of truth. **Clients never trust each other.** Pe
 - **In-memory game timers.** `wyr/gma/quiz/drawing` keep round timers in a module-level
   `Map`. Works single-instance only. Horizontal scaling needs the timer to fire on the
   owning instance (sticky sessions) or a Redis-backed scheduler. Flagged in each module.
-- **XP is computed inline** in each module's `finish()` and written to `GameResult`, but
-  **`CoupleProgress` (totalXp/level/streak) is NOT updated yet** — that's step 12.
+- **Streak timezone is UTC** (`progress.ts` `todayDateOnly`). PRD §13 wants the couple's
+  primary timezone — follow-up to key `streakDate`/day-rollover off the couple's tz.
+- **Daily missions + achievements** are modeled in the schema but not implemented
+  (Should/Nice-to-have, Phase 2).
 - **`prisma migrate` not yet run** (no live DB). Schema changed several times; only
   `prisma generate` has run. First real DB needs `npm run db:migrate && npm run db:seed`.
 - **"One active CoupleLink per user"** is enforced in an app-layer transaction, not a DB

@@ -12,6 +12,13 @@ interface GameType {
   category: string;
 }
 
+interface Progress {
+  level: number;
+  totalXp: number;
+  currentStreakDays: number;
+  xpToNextLevel: number;
+}
+
 const GAME_LABELS: Record<string, string> = {
   wyr: "Would You Rather",
   guess_my_answer: "Guess My Answer",
@@ -24,13 +31,18 @@ export default function LobbyPage() {
   const { getToken } = useAuth();
   const { socket, connected } = useSocket();
   const [games, setGames] = useState<GameType[]>([]);
+  const [progress, setProgress] = useState<Progress | null>(null);
   const [starting, setStarting] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
       const token = await getToken();
-      const data = await apiFetch<{ games: GameType[] }>("/api/game-types", token);
-      setGames(data.games);
+      const [g, p] = await Promise.all([
+        apiFetch<{ games: GameType[] }>("/api/game-types", token),
+        apiFetch<Progress>("/api/progress/me", token).catch(() => null),
+      ]);
+      setGames(g.games);
+      setProgress(p);
     })();
   }, [getToken]);
 
@@ -66,6 +78,14 @@ export default function LobbyPage() {
           {connected ? "● connected" : "○ connecting…"}
         </span>
       </header>
+
+      {progress && (
+        <div className="flex items-center justify-between rounded-lg border border-black/10 bg-black/[.02] px-4 py-3 text-sm">
+          <span className="font-medium">Level {progress.level}</span>
+          <span className="text-black/60">{progress.totalXp} XP · {progress.xpToNextLevel} to next</span>
+          <span>{progress.currentStreakDays > 0 ? `🔥 ${progress.currentStreakDays}-day streak` : "No streak yet"}</span>
+        </div>
+      )}
 
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {games.map((g) => (
