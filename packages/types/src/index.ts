@@ -67,6 +67,11 @@ export interface StrokeEvent {
   start: boolean;
 }
 
+// Drawing & Guessing: guesser submits a text guess.
+export interface DrawGuessPayload {
+  text: string;
+}
+
 // ---- Client -> Server events ----
 export interface ClientToServerEvents {
   join_room: (data: { roomId: string }) => void;
@@ -83,6 +88,8 @@ export interface ServerToClientEvents {
   state_update: (data: { roomId: string; state: unknown; lastActionBy?: string }) => void;
   action_rejected: (data: { roomId: string; reason: string }) => void;
   game_over: (data: { roomId: string; results: unknown; xpAwarded: number }) => void;
+  // Drawing & Guessing: server relays drawer strokes to the guesser only.
+  draw_stroke: (data: { roomId: string; stroke: StrokeEvent }) => void;
   partner_presence: (data: { state: PresenceState; lastSeenAt: string }) => void;
   reconnect_state: (data: { roomId: string; fullState: unknown }) => void;
 }

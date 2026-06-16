@@ -179,6 +179,32 @@ model QuizAnswer {
   @@index([sessionId])
 }
 
+// ---- Drawing & Guessing ----
+model DrawingPrompt {
+  id       String @id @default(uuid())
+  word     String
+  category String // easy | medium | couple
+
+  @@index([category])
+}
+
+// Summary only — strokes are ephemeral (relayed live, never persisted) so the
+// secret prompt never lands in a stored payload the guesser could read.
+model DrawRound {
+  id           String   @id @default(uuid())
+  sessionId    String
+  prompt       String
+  drawerId     String
+  solved       Boolean  @default(false)
+  solvedAtMs   BigInt?
+  roundDurationMs Int
+  guessCount   Int      @default(0)
+  roundNumber  Int
+  createdAt    DateTime @default(now())
+
+  @@index([sessionId])
+}
+
 model Streak {
   id           String   @id @default(uuid())
   coupleLinkId String

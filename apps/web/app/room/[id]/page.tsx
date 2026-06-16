@@ -6,6 +6,7 @@ import { useSocket } from "@/lib/useSocket";
 import { WyrGame } from "@/components/games/WyrGame";
 import { GmaGame } from "@/components/games/GmaGame";
 import { QuizGame } from "@/components/games/QuizGame";
+import { DrawGame } from "@/components/games/DrawGame";
 import type { GameTypeName } from "@linkup/types";
 
 type Phase = "joining" | "waiting_partner" | "ready" | "playing";
@@ -79,8 +80,9 @@ export default function RoomPage() {
         <GmaGame socket={socket} roomId={roomId} initialState={initialState} />
       ) : gameType === "couple_quiz" && socket ? (
         <QuizGame socket={socket} roomId={roomId} initialState={initialState} />
+      ) : gameType === "drawing" && socket ? (
+        <DrawGame socket={socket} roomId={roomId} initialState={initialState} />
       ) : (
-        // Other games mount here in steps 9-11.
         <div className="flex flex-col gap-2">
           <h1 className="text-2xl font-semibold">Game started!</h1>
           <p className="text-sm text-black/60">{gameType} — gameplay UI coming next.</p>
