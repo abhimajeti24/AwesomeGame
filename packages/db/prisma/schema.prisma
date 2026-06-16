@@ -1,0 +1,164 @@
+// LinkUp data model — couple-scoped (XP, streaks, sessions hang off CoupleLink).
+// Payments deferred: Subscription/Purchase reserved at bottom, commented out so
+// adding billing later needs no destructive migration.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String   @id @default(uuid())
+  email          String   @unique
+  displayName    String
+  authProviderId String   @unique // Clerk user id
+  dateOfBirth    DateTime
+  createdAt      DateTime @default(now())
+
+  couplesAsA CoupleLink[] @relation("UserA")
+  couplesAsB CoupleLink[] @relation("UserB")
+}
+
+model CoupleLink {
+  id         String    @id @default(uuid())
+  userAId    String
+  userBId    String? // null until invite accepted
+  inviteCode String    @unique
+  status     String    @default("pending") // pending | active | dissolved
+  pairedAt   DateTime?
+  createdAt  DateTime  @default(now())
+
+  userA User  @relation("UserA", fields: [userAId], references: [id])
+  userB User? @relation("UserB", fields: [userBId], references: [id])
+
+  progress CoupleProgress?
+  sessions GameSession[]
+  streaks  Streak[]
+  missions DailyMissionProgress[]
+  unlocks  AchievementUnlock[]
+
+  @@index([userAId])
+  @@index([userBId])
+}
+
+model CoupleProgress {
+  coupleLinkId       String    @id
+  totalXp            Int       @default(0)
+  level              Int       @default(1)
+  currentStreakDays  Int       @default(0)
+  streakFreezeTokens Int       @default(0)
+  lastActiveDate     DateTime?
+
+  coupleLink CoupleLink @relation(fields: [coupleLinkId], references: [id])
+}
+
+model GameType {
+  id        String  @id @default(uuid())
+  name      String  @unique // wyr | guess_my_answer | couple_quiz | drawing
+  category  String
+  isPremium Boolean @default(false) // reserved; ignored while payments deferred
+
+  sessions GameSession[]
+  packs    QuestionPack[]
+}
+
+model GameSession {
+  id           String    @id @default(uuid())
+  coupleLinkId String
+  gameTypeId   String
+  status       String    @default("waiting") // waiting | ready | active | completed | abandoned
+  startedAt    DateTime  @default(now())
+  endedAt      DateTime?
+
+  coupleLink CoupleLink   @relation(fields: [coupleLinkId], references: [id])
+  gameType   GameType     @relation(fields: [gameTypeId], references: [id])
+  results    GameResult[]
+
+  @@index([coupleLinkId, startedAt])
+}
+
+model GameResult {
+  id            String   @id @default(uuid())
+  gameSessionId String
+  resultData    Json // game-specific shape (scores, distance, winner...)
+  xpAwarded     Int
+  createdAt     DateTime @default(now())
+
+  gameSession GameSession @relation(fields: [gameSessionId], references: [id])
+
+  @@index([gameSessionId])
+}
+
+model QuestionPack {
+  id         String  @id @default(uuid())
+  gameTypeId String
+  name       String
+  isPremium  Boolean @default(false) // reserved; all packs free while payments deferred
+
+  gameType GameType @relation(fields: [gameTypeId], references: [id])
+}
+
+model Streak {
+  id           String   @id @default(uuid())
+  coupleLinkId String
+  streakDate   DateTime @db.Date
+  completed    Boolean  @default(false)
+
+  coupleLink CoupleLink @relation(fields: [coupleLinkId], references: [id])
+
+  @@unique([coupleLinkId, streakDate])
+}
+
+model Achievement {
+  id          String  @id @default(uuid())
+  name        String  @unique
+  description String
+  iconUrl     String?
+
+  unlocks AchievementUnlock[]
+}
+
+model AchievementUnlock {
+  id            String   @id @default(uuid())
+  coupleLinkId  String
+  achievementId String
+  unlockedAt    DateTime @default(now())
+
+  coupleLink  CoupleLink  @relation(fields: [coupleLinkId], references: [id])
+  achievement Achievement @relation(fields: [achievementId], references: [id])
+}
+
+model DailyMissionProgress {
+  id           String   @id @default(uuid())
+  coupleLinkId String
+  missionDate  DateTime @db.Date
+  missionsData Json
+
+  coupleLink CoupleLink @relation(fields: [coupleLinkId], references: [id])
+}
+
+// ---------------------------------------------------------------------------
+// Reserved for future payments (NOT used while payments are deferred).
+// Uncomment + migrate when billing is added.
+// ---------------------------------------------------------------------------
+// model Subscription {
+//   id                   String   @id @default(uuid())
+//   coupleLinkId         String   @unique
+//   stripeSubscriptionId String   @unique
+//   tier                 String
+//   status               String
+//   currentPeriodEnd     DateTime
+// }
+//
+// model Purchase {
+//   id                    String   @id @default(uuid())
+//   userId                String
+//   questionPackId        String
+//   stripePaymentIntentId String   @unique
+//   amount                Decimal
+//   purchasedAt           DateTime @default(now())
+// }
