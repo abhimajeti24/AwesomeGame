@@ -51,6 +51,12 @@ export interface QuizAnswerPayload {
   selectedOption: number;
 }
 
+// Guess My Answer: same shape for answerer's answer and guesser's guess.
+export interface GmaTextPayload {
+  questionId: string;
+  text: string;
+}
+
 export interface StrokeEvent {
   x: number;
   y: number;

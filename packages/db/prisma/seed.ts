@@ -1,4 +1,7 @@
 import { PrismaClient } from '@prisma/client';
+import { seedWyr } from './seeds/wyr.js';
+import { seedGma } from './seeds/gma.js';
+import { seedQuiz } from './seeds/quiz.js';
 
 const prisma = new PrismaClient();
 
@@ -33,9 +36,13 @@ async function main() {
     }
   }
 
-  console.log('Seed complete: game types + starter packs.');
-  // NOTE: WYR/Quiz question content lives in per-game seed scripts added with each game
-  // (build steps 8 & 10). Kept separate so each game's spec session owns its content.
+  await seedWyr(prisma);
+  await seedGma(prisma);
+  await seedQuiz(prisma);
+
+  console.log('Seed complete: game types + starter packs + WYR + GMA + Quiz questions.');
+  // NOTE: per-game question content lives in prisma/seeds/*.ts, one per game,
+  // so each game's spec session owns its content.
 }
 
 main()

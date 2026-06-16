@@ -3,6 +3,8 @@ import express, { type Express } from 'express';
 import { env } from '../env.js';
 import { usersRouter } from './routes/users.js';
 import { couplesRouter } from './routes/couples.js';
+import { sessionsRouter } from './routes/sessions.js';
+import { gameTypesRouter } from './routes/gameTypes.js';
 
 export function createApp(): Express {
   const app = express();
@@ -15,8 +17,10 @@ export function createApp(): Express {
 
   app.use('/api/users', usersRouter);
   app.use('/api/couples', couplesRouter);
+  app.use('/api/sessions', sessionsRouter);
+  app.use('/api/game-types', gameTypesRouter);
 
-  // TODO(steps 6-7): /api/sessions, /api/progress, /api/missions
+  // TODO(step 12-13): /api/progress, /api/missions
 
   return app;
 }

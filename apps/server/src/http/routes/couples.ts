@@ -156,10 +156,12 @@ couplesRouter.get('/me', requireAuth, async (req, res) => {
     res.status(404).json({ error: 'not_paired' });
     return;
   }
-  const partner = link.userAId === userId ? link.userB : link.userA;
+  const isUserA = link.userAId === userId;
+  const partner = isUserA ? link.userB : link.userA;
   res.json({
     coupleLinkId: link.id,
     pairedAt: link.pairedAt,
+    self: { id: userId, role: isUserA ? 'A' : 'B' }, // slot used by game UIs
     partner: partner ? { id: partner.id, displayName: partner.displayName } : null,
     progress: link.progress,
   });

@@ -100,7 +100,83 @@ model QuestionPack {
   name       String
   isPremium  Boolean @default(false) // reserved; all packs free while payments deferred
 
-  gameType GameType @relation(fields: [gameTypeId], references: [id])
+  gameType  GameType   @relation(fields: [gameTypeId], references: [id])
+  questions WyrQuestion[]
+}
+
+// ---- Would You Rather ----
+model WyrQuestion {
+  id       String  @id @default(uuid())
+  category String // spicy | silly | deep | couple
+  optionA  String
+  optionB  String
+  packId   String?
+
+  pack QuestionPack? @relation(fields: [packId], references: [id])
+
+  @@index([category])
+}
+
+model WyrRound {
+  id          String   @id @default(uuid())
+  sessionId   String
+  questionId  String
+  answerA     String? // "A" | "B" (userA's pick)
+  answerB     String?
+  matched     Boolean  @default(false)
+  timestampA  DateTime?
+  timestampB  DateTime?
+  createdAt   DateTime @default(now())
+
+  @@index([sessionId])
+}
+
+// ---- Guess My Answer ----
+model GmaQuestion {
+  id       String  @id @default(uuid())
+  category String // about_you | about_us | preferences
+  prompt   String
+  packId   String?
+
+  @@index([category])
+}
+
+model GuessRound {
+  id          String   @id @default(uuid())
+  sessionId   String
+  questionId  String
+  answererId  String
+  answer      String // the answerer's private answer (sensitive; never sent pre-grade)
+  guess       String
+  result      String // exact | close | miss
+  roundNumber Int
+  createdAt   DateTime @default(now())
+
+  @@index([sessionId])
+}
+
+// ---- Couple Quiz ----
+model QuizQuestion {
+  id                 String   @id @default(uuid())
+  pack               String // "Relationship Trivia" | "General Knowledge"
+  prompt             String
+  options            String[]
+  correctOptionIndex Int
+
+  @@index([pack])
+}
+
+model QuizAnswer {
+  id             String   @id @default(uuid())
+  sessionId      String
+  questionId     String
+  userId         String
+  selectedOption Int
+  answeredAtMs   BigInt // server-recorded receipt time (never client-reported)
+  correct        Boolean
+  createdAt      DateTime @default(now())
+
+  @@index([sessionId])
 }
 
 model Streak {

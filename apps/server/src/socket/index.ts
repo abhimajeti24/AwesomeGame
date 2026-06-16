@@ -4,17 +4,56 @@ import { createAdapter } from '@socket.io/redis-adapter';
 import { prisma } from '@linkup/db';
 import type {
   ClientToServerEvents,
+  GameTypeName,
   ServerToClientEvents,
   SocketData,
 } from '@linkup/types';
 import { env } from '../env.js';
 import { authenticate } from '../auth/clerk.js';
 import { pubClient, subClient, setPresence, clearPresence } from '../redis/index.js';
+import { getGameModule, type GameContext } from '../games/index.js';
+import { userRoom } from './rooms.js';
 
-type IO = Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
+export { userRoom };
+
+/** Load the room's couple + game type, building the shared GameContext. */
+async function loadContext(
+  roomId: string,
+): Promise<{ ctx: GameContext; gameType: string } | null> {
+  const session = await prisma.gameSession.findUnique({
+    where: { id: roomId },
+    select: {
+      coupleLinkId: true,
+      gameType: { select: { name: true } },
+      coupleLink: { select: { userAId: true, userBId: true } },
+    },
+  });
+  if (!session || !session.coupleLink.userBId) return null;
+  return {
+    ctx: {
+      roomId,
+      coupleLinkId: session.coupleLinkId,
+      userAId: session.coupleLink.userAId,
+      userBId: session.coupleLink.userBId,
+    },
+    gameType: session.gameType.name,
+  };
+}
+
+export type IO = Server<
+  ClientToServerEvents,
+  ServerToClientEvents,
+  Record<string, never>,
+  SocketData
+>;
 
 const DISCONNECT_GRACE_MS = 10_000; // avoid presence flicker on brief mobile drops
 const disconnectTimers = new Map<string, NodeJS.Timeout>();
+
+// In-memory readiness per room: roomId -> Set<userId>. Both partners must signal
+// `ready` (asset/question preload) before game_start fires — avoids one-screen-ahead
+// desync. Ephemeral by design; a reconnect re-runs the ready handshake.
+const roomReady = new Map<string, Set<string>>();
 
 export function createSocketServer(httpServer: HttpServer): IO {
   const io: IO = new Server(httpServer, {
@@ -35,6 +74,7 @@ export function createSocketServer(httpServer: HttpServer): IO {
 
   io.on('connection', (socket) => {
     const { userId } = socket.data;
+    void socket.join(userRoom(userId)); // personal channel for targeted pushes
 
     // Cancel any pending offline timer (reconnect within grace window).
     const pending = disconnectTimers.get(userId);
@@ -61,10 +101,46 @@ export function createSocketServer(httpServer: HttpServer): IO {
         .emit('partner_joined', { partnerId: userId, joinedAt: new Date().toISOString() });
     });
 
-    // TODO(step 7+): ready / player_action / game handlers wired here per game module.
+    // Both partners ready -> start. Server validates room membership via Socket.IO room.
+    socket.on('ready', async ({ roomId }) => {
+      const room = io.sockets.adapter.rooms.get(roomId);
+      if (!room || !room.has(socket.id)) {
+        socket.emit('action_rejected', { roomId, reason: 'not_in_room' });
+        return;
+      }
+      const ready = roomReady.get(roomId) ?? new Set<string>();
+      ready.add(userId);
+      roomReady.set(roomId, ready);
+
+      if (ready.size >= 2) {
+        roomReady.delete(roomId);
+        await prisma.gameSession.update({ where: { id: roomId }, data: { status: 'active' } });
+
+        const loaded = await loadContext(roomId);
+        const mod = loaded && getGameModule(loaded.gameType as GameTypeName);
+        if (!loaded || !mod) {
+          socket.emit('action_rejected', { roomId, reason: 'game_not_available' });
+          return;
+        }
+        await mod.onStart(io, loaded.ctx); // module owns its game_start emit
+      }
+    });
+
+    // Route in-game moves to the per-game module (server-authoritative).
+    socket.on('player_action', async (action) => {
+      const { roomId } = action;
+      const room = io.sockets.adapter.rooms.get(roomId);
+      if (!room || !room.has(socket.id)) {
+        socket.emit('action_rejected', { roomId, reason: 'not_in_room' });
+        return;
+      }
+      const loaded = await loadContext(roomId);
+      const mod = loaded && getGameModule(loaded.gameType as GameTypeName);
+      if (!loaded || !mod) return;
+      await mod.onAction(io, loaded.ctx, userId, action);
+    });
 
     socket.on('disconnect', () => {
-      // Defer offline by grace period; reconnect cancels it.
       const timer = setTimeout(() => {
         void clearPresence(userId);
         disconnectTimers.delete(userId);
